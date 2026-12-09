@@ -1,0 +1,7 @@
+@'
+pandas
+numpy
+matplotlib
+seaborn
+pytest
+'@ | Set-Content requirements.txt -Encoding UTF8
