@@ -1,0 +1,3 @@
+Trade ID,symbol,entry time,exit time,entry price,exit price,direction,quantity,total transaction cost,rejection_reason
+T0066,DELTABANK,2026-08-07 12:09:00,2026-08-07 11:32:00,197.35,195.4,SHORT,665.0,118.35,exit_before_entry
+T0623,GAMMATECH,2026-10-02 13:13:00,2026-10-02 13:58:00,3630.1,3599.6,SHORT,,157.12,"invalid_quantity, missing_or_invalid_quantity"

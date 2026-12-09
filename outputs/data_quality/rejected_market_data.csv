@@ -1,0 +1,6 @@
+Timestamp,symbol,open,high,low,close,volume,rejection_reason
+2026-08-04 11:44:00,GAMMATECH,2921.1,2922.2,2920.05,,904,invalid_close
+2026-08-25 10:46:00,DELTABANK,203.25,203.35,203.15,203.35,-16677,negative_volume
+2026-09-02 10:13:00,DELTABANK,196.15,196.3,196.0,,18561,invalid_close
+2026-09-24 11:23:00,DELTABANK,206.35,206.2,206.4,206.2,18454,"high_below_ohlc_max, low_above_ohlc_min"
+2026-10-01 14:19:00,ALPHAINFRA,475.65,475.3,475.75,475.45,18489,"high_below_ohlc_max, low_above_ohlc_min"

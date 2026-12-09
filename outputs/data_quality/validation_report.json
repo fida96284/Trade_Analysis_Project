@@ -1,0 +1,14 @@
+{
+    "market_data": {
+        "total_rows": 65959,
+        "invalid_rows": 5,
+        "duplicate_rows": 9,
+        "valid_rows": 65945
+    },
+    "trade_data": {
+        "total_rows": 629,
+        "invalid_rows": 1,
+        "duplicate_rows": 1,
+        "valid_rows": 627
+    }
+}

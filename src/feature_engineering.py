@@ -9,9 +9,10 @@ LONG_WINDOW = 20
 VOLATILITY_WINDOW = 20
 
 # Classification thresholds
-STRONG_MOMENTUM_THRESHOLD = 0.02
-HIGH_VOLATILITY_THRESHOLD = 0.02
+STRONG_MOMENTUM_THRESHOLD = 0.003
+HIGH_VOLATILITY_THRESHOLD = 0.0009
 HIGH_VOLUME_THRESHOLD = 1.5
+TREND_THRESHOLD = 0.005
 
 
 def prepare_market_data(market_data):
@@ -19,9 +20,12 @@ def prepare_market_data(market_data):
 
     df = market_data.copy()
 
+    # Keep timestamps in their original IST format
     df["Timestamp"] = pd.to_datetime(
-        df["Timestamp"], utc=True
+        df["Timestamp"], errors="coerce"
     )
+
+    df = df.dropna(subset=["Timestamp"])
 
     df = df.sort_values(
         ["symbol", "Timestamp"]
@@ -45,12 +49,12 @@ def calculate_pre_entry_features(trade, market_data):
     symbol = trade["symbol"]
 
     entry_time = pd.to_datetime(
-        trade["entry time"], utc=True
+        trade["entry time"], errors="coerce"
     )
 
     direction = str(trade["direction"]).upper()
 
-    # Only use candles before entry
+    # Use only market candles before the trade entry
     history = market_data[
         (market_data["symbol"] == symbol) &
         (market_data["Timestamp"] < entry_time)
@@ -68,6 +72,7 @@ def calculate_pre_entry_features(trade, market_data):
         "pre_entry_data_points": len(history)
     }
 
+    # Five-candle price movement
     if len(history) >= SHORT_WINDOW + 1:
 
         closes = history["close"].astype(float)
@@ -77,10 +82,9 @@ def calculate_pre_entry_features(trade, market_data):
             closes.iloc[-SHORT_WINDOW - 1]
         )
 
-        features["momentum_5"] = (
-            features["trend_5"]
-        )
+        features["momentum_5"] = features["trend_5"]
 
+    # Twenty-candle price movement
     if len(history) >= LONG_WINDOW + 1:
 
         closes = history["close"].astype(float)
@@ -90,6 +94,7 @@ def calculate_pre_entry_features(trade, market_data):
             closes.iloc[-LONG_WINDOW - 1]
         )
 
+    # Recent price volatility
     if len(history) >= VOLATILITY_WINDOW + 1:
 
         returns = (
@@ -102,6 +107,7 @@ def calculate_pre_entry_features(trade, market_data):
 
         features["volatility_20"] = returns.std()
 
+    # Compare recent volume with the previous twenty candles
     if len(history) >= LONG_WINDOW + 1:
 
         recent_volume = float(
@@ -110,7 +116,7 @@ def calculate_pre_entry_features(trade, market_data):
 
         average_volume = float(
             history["volume"]
-            .iloc[-LONG_WINDOW-1:-1]
+            .iloc[-LONG_WINDOW - 1:-1]
             .mean()
         )
 
@@ -120,15 +126,15 @@ def calculate_pre_entry_features(trade, market_data):
                 recent_volume / average_volume
             )
 
-    # Direction-adjusted momentum
+    # Adjust momentum according to trade direction
     momentum = features["momentum_5"]
 
     if pd.notna(momentum):
 
-        features["directional_momentum"] = (
-            momentum if direction == "LONG"
-            else -momentum
-        )
+        if direction == "LONG":
+            features["directional_momentum"] = momentum
+        else:
+            features["directional_momentum"] = -momentum
 
     else:
         features["directional_momentum"] = np.nan
@@ -142,11 +148,11 @@ def calculate_post_entry_features(trade, market_data):
     symbol = trade["symbol"]
 
     entry_time = pd.to_datetime(
-        trade["entry time"], utc=True
+        trade["entry time"], errors="coerce"
     )
 
     exit_time = pd.to_datetime(
-        trade["exit time"], utc=True
+        trade["exit time"], errors="coerce"
     )
 
     direction = str(trade["direction"]).upper()
@@ -202,17 +208,19 @@ def generate_trade_tags(features):
     volatility = features.get("volatility_20", np.nan)
     volume = features.get("volume_ratio", np.nan)
 
+    # Trend classification
     if pd.notna(trend):
 
-        if trend > 0.01:
+        if trend > TREND_THRESHOLD:
             tags.append("UPTREND")
 
-        elif trend < -0.01:
+        elif trend < -TREND_THRESHOLD:
             tags.append("DOWNTREND")
 
         else:
             tags.append("SIDEWAYS_TREND")
 
+    # Direction-adjusted momentum classification
     if pd.notna(momentum):
 
         if momentum > STRONG_MOMENTUM_THRESHOLD:
@@ -224,6 +232,7 @@ def generate_trade_tags(features):
         else:
             tags.append("WEAK_TRADE_MOMENTUM")
 
+    # Volatility classification
     if pd.notna(volatility):
 
         if volatility > HIGH_VOLATILITY_THRESHOLD:
@@ -232,6 +241,7 @@ def generate_trade_tags(features):
         else:
             tags.append("LOW_VOLATILITY")
 
+    # Volume classification
     if pd.notna(volume):
 
         if volume >= HIGH_VOLUME_THRESHOLD:
@@ -259,15 +269,14 @@ def enrich_trade(trade, market_data):
         **post_entry
     }
 
-    tags = generate_trade_tags(features)
-
     result = trade.to_dict()
 
     result.update(features)
 
-    result["pre_entry_tags"] = [
-        tag for tag in tags
-    ]
+    # Only pre-entry features are used to generate tags
+    result["pre_entry_tags"] = generate_trade_tags(
+        pre_entry
+    )
 
     return result
 

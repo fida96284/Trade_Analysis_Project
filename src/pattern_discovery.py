@@ -104,8 +104,6 @@ def discover_patterns(discovery_data, min_trades=None):
             f"Missing columns for pattern discovery: {missing}"
         )
 
-    # Keep the configured minimum for real datasets.
-    # Reduce it for small datasets so testing remains possible.
     if min_trades is None:
         min_trades = min(
             MIN_PATTERN_TRADES,
@@ -148,7 +146,6 @@ def discover_patterns(discovery_data, min_trades=None):
 
     patterns = pd.DataFrame(results)
 
-    # Rank by win-rate improvement, then sample size.
     patterns = patterns.sort_values(
         ["win_rate_difference", "trade_count"],
         ascending=[False, False],
@@ -171,6 +168,8 @@ def evaluate_discovered_patterns(validation_data, patterns):
         validation_data["outcome"] == "WINNER"
     ).mean() * 100
 
+    minimum_validation_trades = 10
+
     for _, row in patterns.iterrows():
         metrics = evaluate_pattern(
             validation_data,
@@ -190,12 +189,12 @@ def evaluate_discovered_patterns(validation_data, patterns):
             metrics["win_rate"] - overall_win_rate, 2
         )
 
-        if metrics["trade_count"] < 3:
+        if metrics["trade_count"] < minimum_validation_trades:
             status = "INSUFFICIENT_SAMPLE"
 
         elif (
             metrics["validation_win_rate_difference"] > 0
-            and metrics["total_net_pnl"] > 0
+            and metrics["average_net_return_pct"] > 0
         ):
             status = "POSITIVE_VALIDATION"
 

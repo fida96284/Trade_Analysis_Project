@@ -1,11 +1,7 @@
 
 import pandas as pd
 
-from config import (
-    WINNER_LABEL,
-    LOSER_LABEL,
-    BREAKEVEN_LABEL
-)
+from config import WINNER_LABEL, LOSER_LABEL, BREAKEVEN_LABEL
 
 
 def classify_trade(net_pnl):
@@ -16,48 +12,48 @@ def classify_trade(net_pnl):
 
     if net_pnl > 0:
         return WINNER_LABEL
-
     elif net_pnl < 0:
         return LOSER_LABEL
 
-    else:
-        return BREAKEVEN_LABEL
+    return BREAKEVEN_LABEL
 
 
 def classify_all_trades(trades):
-    """Add outcome classifications to all trades."""
+    """Classify trades with valid net P&L."""
 
     df = trades.copy()
 
-    df["outcome"] = df["net_pnl"].apply(
-        classify_trade
-    )
+    # Trades with missing P&L cannot be classified.
+    df = df.dropna(subset=["net_pnl"]).copy()
+
+    df["outcome"] = df["net_pnl"].apply(classify_trade)
 
     return df
 
 
 def get_classification_summary(trades):
-    """Generate a summary of trade outcomes."""
+    """Summarise winner, loser and breakeven trades."""
 
-    counts = (
-        trades["outcome"]
-        .value_counts()
-        .reindex(
-            [WINNER_LABEL, LOSER_LABEL, BREAKEVEN_LABEL],
-            fill_value=0
-        )
+    outcomes = [
+        WINNER_LABEL,
+        LOSER_LABEL,
+        BREAKEVEN_LABEL
+    ]
+
+    counts = trades["outcome"].value_counts().reindex(
+        outcomes,
+        fill_value=0
     )
 
     total = len(trades)
 
     summary = pd.DataFrame({
-        "outcome": counts.index,
-        "trade_count": counts.values,
-        "percentage": (
-            counts.values / total * 100
-            if total > 0
-            else [0, 0, 0]
-        )
+        "outcome": outcomes,
+        "trade_count": [int(counts[item]) for item in outcomes],
+        "percentage": [
+            round(counts[item] / total * 100, 2) if total else 0
+            for item in outcomes
+        ]
     })
 
     return summary

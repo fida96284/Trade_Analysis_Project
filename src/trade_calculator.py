@@ -36,7 +36,6 @@ def calculate_trade_metrics(trade, market_data):
 
     direction = str(trade["direction"]).upper()
 
-    # Calculate gross P&L
     if direction == "LONG":
         gross_pnl = (exit_price - entry) * quantity
     elif direction == "SHORT":
@@ -44,28 +43,21 @@ def calculate_trade_metrics(trade, market_data):
     else:
         raise ValueError(f"Invalid direction: {direction}")
 
-    # Calculate net P&L
     net_pnl = gross_pnl - transaction_cost
 
-    # Calculate returns
     investment = entry * quantity
 
     gross_return = (gross_pnl / investment) * 100
     net_return = (net_pnl / investment) * 100
 
-    # Calculate holding duration
-    entry_time = pd.to_datetime(
-        trade["entry time"], utc=True
-    )
-    exit_time = pd.to_datetime(
-        trade["exit time"], utc=True
-    )
+    # HR timestamps are timezone-naive IST timestamps.
+    entry_time = pd.to_datetime(trade["entry time"])
+    exit_time = pd.to_datetime(trade["exit time"])
 
     duration = (
         exit_time - entry_time
     ).total_seconds() / 60
 
-    # Find relevant market candles
     symbol = trade["symbol"]
 
     candles = market_data[
@@ -73,7 +65,7 @@ def calculate_trade_metrics(trade, market_data):
     ].copy()
 
     candles["Timestamp"] = pd.to_datetime(
-        candles["Timestamp"], utc=True
+        candles["Timestamp"], errors="coerce"
     )
 
     candles = candles[
@@ -118,7 +110,6 @@ def calculate_trade_metrics(trade, market_data):
                 highest_price - entry
             )
 
-        # Excursions are total amounts for the trade quantity
         mfe = money(favorable * quantity)
         mae = money(adverse * quantity)
 
