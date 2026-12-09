@@ -1,7 +1,9 @@
-﻿venv/
+﻿@'
+venv/
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .idea/
 .vscode/
+'@ | Set-Content .gitignore -Encoding UTF8
