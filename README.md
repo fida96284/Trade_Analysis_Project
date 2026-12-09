@@ -1,9 +1,10 @@
-
-Trade Analysis Project
+@'
++  Trade Analysis Project
+---------------------------
 
 A Python project that analyzes executed trades using market data to understand trade performance and identify recurring patterns.
 
- Features
++ Features
 - Data validation and cleaning
 - Net P&L and return calculations
 - Winner, loser and breakeven classification
@@ -12,10 +13,10 @@ A Python project that analyzes executed trades using market data to understand t
 - Trade explanations, reports and charts
 - Automated testing with pytest
 
- Dataset
++ Dataset
 Uses the synthetic sample dataset provided for the HR Stage 2 assignment. It contains fictional symbols and 1-minute market data covering 44 trading sessions.
 
- Run the Project
++ Run the Project
 Install dependencies:
 
 ```bash
